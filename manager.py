@@ -44,8 +44,20 @@ class BookManager:
             return 1
         return max(self.books) + 1
 
+    def find_duplicate(self, title, author, ignore_id=None):
+        """Return a book with the same title and author, or None."""
+        for book in self.books.values():
+            if book.id == ignore_id:
+                continue
+            if (book.title.lower() == title.lower()
+                    and book.author.lower() == author.lower()):
+                return book
+        return None
+
     def add_book(self, title, author, genre, status):
         title, author, genre, status = validate_book(title, author, genre, status)
+        if self.find_duplicate(title, author):
+            raise ValueError("'" + title + "' by " + author + " is already in your library.")
         book = Book(self.next_id(), title, author, genre, status)
         self.books[book.id] = book
         self.save()
@@ -67,6 +79,8 @@ class BookManager:
         title, author, genre, status = validate_book(
             title or book.title, author or book.author,
             genre or book.genre, status or book.status)
+        if self.find_duplicate(title, author, ignore_id=book.id):
+            raise ValueError("Another book with that title and author already exists.")
         book.title = title
         book.author = author
         book.genre = genre
